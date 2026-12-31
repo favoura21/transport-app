@@ -24,37 +24,51 @@ let acc=0,why='';
 function locate(){const done=()=>go('nearby');if(!navigator.geolocation)return done();
  app.innerHTML='<p>Finding your exact position…</p>';let best=null,err=null,over=false,t;
  const finish=()=>{if(over)return;over=true;clearTimeout(t);navigator.geolocation.clearWatch(id);
- if(best){
-  me=[best.latitude,best.longitude];
-  acc=Math.round(best.accuracy);
-
-  console.log("Latitude:", best.latitude);
-  console.log("Longitude:", best.longitude);
-  console.log("GPS accuracy:", best.accuracy, "metres");
-}why=best?'':err&&err.code===1?'Location is blocked. Allow it in your phone and Chrome settings, then try again.':'We could not find you. Turn location on, go near a window and try again.';done()};
+  if(best){me=[best.latitude,best.longitude];acc=Math.round(best.accuracy)}why=best?'':err&&err.code===1?'Location is blocked. Allow it in your phone and Chrome settings, then try again.':'We could not find you. Turn location on, go near a window and try again.';done()};
  const id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=30)finish()},e=>{err=e;if(e.code===1)finish()},{enableHighAccuracy:true,maximumAge:0});
  t=setTimeout(finish,20000)}
 const routeCard=(r,i,sub)=>card('R'+(i+1),r.color,r.name,sub||r.stops.length+' stops',()=>go('route',i),'from ₦'+Math.min(...Object.values(r.fares)));
+let trip={from:'ologuneru',to:'challenge'};
+const cheap=r=>Object.entries(r.fares).sort((a,b)=>a[1]-b[1])[0];
+// every trip of up to 3 vehicles, using only the listed routes
+function plan(from,to){const found=[];(function walk(at,legs,seen){ROUTES.forEach(r=>{const i=r.stops.indexOf(at);if(i<0||legs.some(l=>l.r===r))return;
+  r.stops.forEach((x,j)=>{if(seen.includes(x))return;const path=i<j?r.stops.slice(i,j+1):r.stops.slice(j,i+1).reverse();
+   if(path.slice(1).some(y=>seen.includes(y)))return;const next=legs.concat({r,path});
+   if(x===to)found.push({legs:next,fare:next.reduce((t,l)=>t+cheap(l.r)[1],0),stops:next.reduce((t,l)=>t+l.path.length,0)});
+   else if(next.length<3)walk(x,next,seen.concat(path.slice(1)))})})})(from,[],[from]);
+ return found.sort((a,b)=>a.legs.length-b.legs.length||a.fare-b.fare||a.stops-b.stops).slice(0,3)}
 const screens={
 welcome(){el('div','center','<svg width="260" height="70" aria-hidden="true"><path class="flow" d="M15 55C80 55 70 15 130 15S190 55 245 25" fill="none" stroke="#534AB7" stroke-width="6"/></svg><h1>Find your way around Ibadan</h1><p>Routes, stops, fares and directions.</p>');
  const n=el('input','','');n.placeholder='What should we call you?';n.maxLength=30;n.value=user;
- el('button','btn','Continue',()=>{user=n.value.trim();if(!user)return n.focus();go('allow')})},
-allow(){head('Hi '+user,'One quick step');el('div','center','<h2>Find stops near you</h2><p>Allow location so we can show where you are and the closest stops.</p>');
- el('button','btn','Allow location',locate);el('button','btn alt','Not now',()=>go('nearby'))},
+ el('button','btn','Continue',()=>{user=n.value.trim();if(!user)return n.focus();n.blur();me=null;why='';go('allow')})},
+allow(){head('Hi '+user,'One quick step');
+ const box=el('div','','<h2>Allow location?</h2><p>Ibadan Transit uses it to show where you are and the closest stops.</p>');
+ box.style.cssText='margin-top:30px;padding:22px;background:#fff;border-radius:24px;border:2px solid #2E2A6B;box-shadow:0 12px 30px #2E2A6B33;text-align:center';
+ const shown=Date.now(); // ignores a double tap carried over from Continue
+ [['Allow location','btn',locate],['Not now','btn alt',()=>go('nearby')]].forEach(([l,c,fn])=>box.appendChild(el('button',c,l,()=>{if(Date.now()-shown>600)fn()})))},
 nearby(){head('Hi '+user,me?'Your location, within about '+acc+' m':'All stops');el('div','','').id='map';let ids=Object.keys(STOPS);
  if(why)el('div','note',why);
  if(me){el('button','btn alt','Centre map on me',()=>map&&map.setView(me,16))}
  if(me)ids.sort((a,b)=>km(me,pos(a))-km(me,pos(b)));el('button','btn alt',me?'Update my location':'Use my location',locate);
  ids.forEach((i,n)=>card(n+1,'#185FA5',nm(i),me?away(i):'Tap to see routes',()=>go('stop',i)));tabs('nearby');draw(me?ids.slice(0,5):ids)},
-search(){head('Where to?','Search for your destination');const q=el('input','','');q.placeholder='Type a place';
- const chips=el('div','','');['Jericho','Dugbe','Mokola','UI'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{q.value=t;find()};chips.appendChild(b)});
- const out=el('div','','');function find(){out.innerHTML='';const t=q.value.trim().toLowerCase();if(!t)return;
-  ROUTES.forEach((r,i)=>{const s=r.stops.find(x=>nm(x).toLowerCase().includes(t));if(s)out.appendChild(routeCard(r,i,'Goes through '+nm(s)))});
-  if(!out.children.length)out.textContent='No route to that place yet. Try another.'}q.oninput=find;tabs('search')},
+search(){head('Where to?','Choose your start and destination');
+ const pick=(label,val)=>{el('b','',label);const x=el('select','','');Object.keys(STOPS).sort((p,q)=>nm(p).localeCompare(nm(q))).forEach(i=>x.add(new Option(nm(i),i)));x.value=val;return x};
+ if(me&&!trip.set)trip.from=Object.keys(STOPS).sort((p,q)=>km(me,pos(p))-km(me,pos(q)))[0];
+ const f=pick('From',trip.from),t=pick('To',trip.to);let out;
+ el('button','btn','Find my way',()=>{trip={from:f.value,to:t.value,set:true};show()});out=el('div','','');
+ function show(){out.innerHTML='';if(trip.from===trip.to){out.textContent='Pick two different places.';return}
+  const list=plan(trip.from,trip.to);if(!list.length){out.textContent='No trip found in our routes yet.';return}
+  list.forEach((p,n)=>{const c=card(n+1,'#534AB7',p.legs.length===1?'Direct':(p.legs.length-1)+' change'+(p.legs.length>2?'s':''),'via '+p.legs.map(l=>l.r.name).join(', then '),()=>go('trip',p.legs.map(l=>[ROUTES.indexOf(l.r),l.path])),'₦'+p.fare);out.appendChild(c)})}
+ if(trip.set)show();tabs('search')},
+trip(legs){head(nm(legs[0][1][0])+' to '+nm(legs[legs.length-1][1].slice(-1)[0]),'Sample routes and fares, please confirm');el('div','','').id='map';
+ let n=0;legs.forEach(([ri,path])=>{const r=ROUTES[ri],v=cheap(r),end=nm(path[path.length-1]),mid=path.slice(1,-1).map(nm);
+  card(++n,r.color,'Board '+v[0]+' at '+nm(path[0]),r.name+' route',null,'₦'+v[1]);
+  card(++n,r.color,'Get down at '+end,mid.length?'After passing '+mid.join(', '):'Next stop')});
+ draw(legs.flatMap(([,p],i)=>i?p.slice(1):p),'#534AB7')},
 routes(){head('All routes','Tap a route to see fares and directions');ROUTES.forEach((r,i)=>routeCard(r,i));tabs('routes')},
 stop(id){head(nm(id)+' stop','Routes that stop here');el('div','','').id='map';ROUTES.forEach((r,i)=>{if(r.stops.includes(id))routeCard(r,i)});draw([id])},
 route(i){const r=ROUTES[i],s=r.stops,end=nm(s[s.length-1]);head(r.name,'Sample fares, may change');el('div','','').id='map';
  Object.entries(r.fares).forEach(([v,f])=>card(v.slice(0,3).toUpperCase(),r.color,v,'Estimate',null,'₦'+f));el('h2','','Directions');
- [['Walk to '+nm(s[0])+' stop','Start here'],['Board toward '+end,Object.keys(r.fares).join(', ')],['Ride past '+s.slice(1,-1).map(nm).join(', '),(s.length-2)+' on the way'],['Get off at '+end,'You have arrived']].forEach((d,n)=>card(n+1,'#2E2A6B',d[0],d[1]));draw(s,r.color)}};
+ [['Walk to '+nm(s[0])+' stop','Start here'],['Board toward '+end,Object.keys(r.fares).join(', ')],[s.length>2?'Ride past '+s.slice(1,-1).map(nm).join(', '):'Ride to the next stop',(s.length-2)+' on the way'],['Get off at '+end,'You have arrived']].forEach((d,n)=>card(n+1,'#2E2A6B',d[0],d[1]));draw(s,r.color)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 history.replaceState({s:'welcome'},'');render();
