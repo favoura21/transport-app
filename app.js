@@ -24,7 +24,14 @@ let acc=0,why='';
 function locate(){const done=()=>go('nearby');if(!navigator.geolocation)return done();
  app.innerHTML='<p>Finding your exact position…</p>';let best=null,err=null,over=false,t;
  const finish=()=>{if(over)return;over=true;clearTimeout(t);navigator.geolocation.clearWatch(id);
-  if(best){me=[best.latitude,best.longitude];acc=Math.round(best.accuracy)}why=best?'':err&&err.code===1?'Location is blocked. Allow it in your phone and Chrome settings, then try again.':'We could not find you. Turn location on, go near a window and try again.';done()};
+ if(best){
+  me=[best.latitude,best.longitude];
+  acc=Math.round(best.accuracy);
+
+  console.log("Latitude:", best.latitude);
+  console.log("Longitude:", best.longitude);
+  console.log("GPS accuracy:", best.accuracy, "metres");
+}why=best?'':err&&err.code===1?'Location is blocked. Allow it in your phone and Chrome settings, then try again.':'We could not find you. Turn location on, go near a window and try again.';done()};
  const id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=30)finish()},e=>{err=e;if(e.code===1)finish()},{enableHighAccuracy:true,maximumAge:0});
  t=setTimeout(finish,20000)}
 const routeCard=(r,i,sub)=>card('R'+(i+1),r.color,r.name,sub||r.stops.length+' stops',()=>go('route',i),'from ₦'+Math.min(...Object.values(r.fares)));
