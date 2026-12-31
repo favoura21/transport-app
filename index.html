@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ibadan Transit</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2E2A6B">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px system-ui,sans-serif;color:#1F2937;background:radial-gradient(#DEDCF3 1.5px,transparent 2px) 0 0/22px 22px #FBFBFF;padding-bottom:90px}
+header{background:#2E2A6B;color:#fff;padding:14px 20px 20px;border-radius:0 0 28px 28px}
+header h1{margin:10px 0 0;font-size:26px}header p{margin:2px 0 0;color:#D9D7F5;font-size:14px}
+header button{width:44px;height:44px;border:0;border-radius:22px;background:#ffffff22;color:#fff;font-size:24px;margin-right:8px}
+main{max-width:600px;margin:auto;padding:16px}
+.card,.btn,input,select{display:flex;gap:12px;align-items:center;width:100%;margin:8px 0;padding:14px;border:1px solid #E6E5F2;border-radius:16px;background:#fff;font:inherit;color:inherit;text-align:left}
+.tag{min-width:44px;height:40px;border-radius:12px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.card span.t{flex:1}small{display:block;color:#5B6472}
+.btn{justify-content:center;background:#2E2A6B;color:#fff;font-weight:700}.btn.alt{background:#fff;color:#2E2A6B;border:2px solid #2E2A6B}
+.chip{margin:4px;padding:12px 16px;border:0;border-radius:22px;background:#EEEDFE;color:#2E2A6B;font-weight:700}
+#map{height:220px;border-radius:20px;z-index:0}
+.center{text-align:center;padding-top:40px}
+.flow{stroke-dasharray:12 6;animation:flow 1.2s linear infinite}@keyframes flow{to{stroke-dashoffset:-36}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #E6E5F2;padding:10px;z-index:1000}
+nav button{border:0;background:none;padding:12px 18px;border-radius:20px;font:700 14px system-ui;color:#5B6472}
+nav button.on{background:#2E2A6B;color:#fff}
+</style></head><body><div id="head"></div><main id="app"></main><nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script><script src="app.js"></script></body></html>
