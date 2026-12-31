@@ -71,4 +71,6 @@ route(i){const r=ROUTES[i],s=r.stops,end=nm(s[s.length-1]);head(r.name,'Sample f
  Object.entries(r.fares).forEach(([v,f])=>card(v.slice(0,3).toUpperCase(),r.color,v,'Estimate',null,'₦'+f));el('h2','','Directions');
  [['Walk to '+nm(s[0])+' stop','Start here'],['Board toward '+end,Object.keys(r.fares).join(', ')],[s.length>2?'Ride past '+s.slice(1,-1).map(nm).join(', '):'Ride to the next stop',(s.length-2)+' on the way'],['Get off at '+end,'You have arrived']].forEach((d,n)=>card(n+1,'#2E2A6B',d[0],d[1]));draw(s,r.color)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-history.replaceState({s:'welcome'},'');render();
+history.replaceState({s:'welcome'},'');
+// open the database first; if it cannot load, data.js is used directly
+loadDB().catch(e=>console.warn(e)).finally(render);

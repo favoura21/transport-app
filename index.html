@@ -21,6 +21,9 @@ main{max-width:600px;margin:auto;padding:16px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #E6E5F2;padding:10px;z-index:1000}
 nav button{border:0;background:none;padding:12px 18px;border-radius:20px;font:700 14px system-ui;color:#5B6472}
 nav button.on{background:#2E2A6B;color:#fff}
-</style></head><body><div id="head"></div><main id="app"></main><nav id="nav"></nav>
+</style></head><body><div id="intro" aria-hidden="true" onanimationend="if(event.target===this)this.remove()"><img src="icon-192.png" alt=""><b>Ibadan Transit</b></div>
+<style>#intro{position:fixed;inset:0;z-index:2000;background:#2E2A6B;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:24px;animation:out .5s 2s forwards}
+#intro img{width:140px;animation:bounce 1s 2}@keyframes bounce{50%{transform:translateY(-30px)}}@keyframes out{to{opacity:0;visibility:hidden}}</style>
+<div id="head"></div><main id="app"></main><nav id="nav"></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js"></script><script src="app.js"></script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script><script src="data.js"></script><script src="db.js"></script><script src="app.js"></script></body></html>
