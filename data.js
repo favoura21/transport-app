@@ -3,4 +3,4 @@ const STOPS={ologuneru:["Ologuneru",7.4340,3.8390],eleyele:["Eleyele",7.4210,3.8
 const ROUTES=[
 {name:"Ologuneru to Jericho",color:"#534AB7",stops:["ologuneru","eleyele","jericho"],fares:{Bus:400,Micra:600,Keke:700}},
 {name:"Dugbe to Jericho",color:"#0F6E56",stops:["dugbe","eleyele","jericho"],fares:{Bus:300,Micra:500,Keke:600}},
-{name:"Mokola to sango",color:"#C8501F",stops:["mokola","sango","poly","ui"],fares:{Bus:300,Micra:500,Keke:600}}];
+{name:"Mokola to sangoo",color:"#C8501F",stops:["mokola","sango","poly","ui"],fares:{Bus:300,Micra:500,Keke:600}}];
