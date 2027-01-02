@@ -85,4 +85,10 @@ route(i){const r=ROUTES[i],s=r.stops,end=nm(s[s.length-1]);head(r.name,'Sample f
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 history.replaceState({s:'welcome'},'');
 // open the database first; if it cannot load, data.js is used directly
-loadDB().catch(e=>console.warn(e)).finally(render);
+// newest data published from the admin page, or the last copy saved on this phone
+async function sync(){let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
+ try{const x=await fetch(DB_URL+'/rest/v1/network?id=eq.1&select=data',{headers:{apikey:DB_KEY},signal:c.signal,cache:'no-store'});d=(await x.json())[0].data;localStorage.setItem('network',JSON.stringify(d))}
+ catch(e){try{d=JSON.parse(localStorage.getItem('network'))}catch(_){}}finally{clearTimeout(t)}
+ if(d&&d.stops&&d.routes){for(const k in STOPS)delete STOPS[k];Object.assign(STOPS,d.stops);ROUTES.splice(0,ROUTES.length,...d.routes)}
+ if(!STOPS[trip.from]||!STOPS[trip.to]){const k=Object.keys(STOPS);trip={from:k[0],to:k[k.length-1]}}}
+sync().then(loadDB).catch(e=>console.warn(e)).finally(render);
