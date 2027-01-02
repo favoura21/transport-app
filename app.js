@@ -74,12 +74,23 @@ nearby(){head('Hi '+user,me?'Your location, within about '+acc+' m':'All stops')
 search(){head('Where to?','Choose your start and destination');
  const pick=(label,val)=>{el('b','',label);const x=el('select','','');Object.keys(STOPS).sort((p,q)=>nm(p).localeCompare(nm(q))).forEach(i=>x.add(new Option(nm(i),i)));x.value=val;return x};
  if(me&&!trip.set)trip.from=Object.keys(STOPS).sort((p,q)=>km(me,pos(p))-km(me,pos(q)))[0];
- const f=pick('From',trip.from),t=pick('To',trip.to);let out;
- el('button','btn','Find my way',()=>{trip={from:f.value,to:t.value,set:true};show()});out=el('div','','');
+ const f=pick('From',trip.from),t1=pick('To',trip.to);let out;
+ el('button','btn','Find my way',()=>{trip={from:f.value,to:t1.value,set:true};show()});out=el('div','','');
  function show(){out.innerHTML='';if(trip.from===trip.to){out.textContent='Pick two different places.';return}
   const list=plan(trip.from,trip.to);if(!list.length){const d=km(pos(trip.from),pos(trip.to));out.innerHTML='<div class="note">No listed vehicle reaches this place yet. It is about '+d.toFixed(1)+' km in a straight line. Ask at the nearest park, or report it so we can add it.</div>';
    const b=document.createElement('button');b.className='btn alt';b.textContent='Report missing route';b.onclick=()=>go('report',nm(trip.from)+' to '+nm(trip.to));out.appendChild(b);return}
   list.forEach((p,n)=>{const c=card(n+1,'#534AB7',p.legs.length===1?'Direct':(p.legs.length-1)+' change'+(p.legs.length>2?'s':''),'via '+p.legs.map(l=>l.r.name).join(', then '),()=>go('trip',p.legs.map(l=>[ROUTES.indexOf(l.r),l.path])),'₦'+p.fare);out.appendChild(c)})}
+ el('b','','Or find any street or place');const sq=el('input','','');sq.placeholder='e.g. Awolowo Avenue';let found;
+ // searches only when the button is tapped, as OpenStreetMap's free search requires
+ el('button','btn alt','Search streets',async()=>{const text=sq.value.trim();if(!text)return sq.focus();found.textContent='Searching…';
+  try{const x=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&bounded=1&viewbox=3.75,7.55,4.05,7.25&q='+encodeURIComponent(text));if(!x.ok)throw 0;const list=await x.json();
+   found.textContent=list.length?'':'Nothing found. Try another spelling.';
+   list.forEach(p=>{const at=[+p.lat,+p.lon],near=Object.keys(STOPS).filter(k=>ROUTES.some(r=>r.stops.includes(k))).sort((i,j)=>km(at,pos(i))-km(at,pos(j)))[0],d=km(at,pos(near));
+    const b=document.createElement('button');b.className='card';const t=document.createElement('span'),n=document.createElement('b'),m=document.createElement('small');
+    n.textContent=p.display_name.split(',').slice(0,2).join(',');m.textContent='Nearest stop: '+nm(near)+', '+d.toFixed(1)+' km away. '+(d<=1.5?'Walk from there.':'Take a keke or drop from there.');
+    t.append(n,m);b.appendChild(t);b.onclick=()=>{t1.value=near;trip={from:f.value,to:near,set:true};show();out.scrollIntoView()};found.appendChild(b)})}
+  catch(e){found.textContent='Street search needs internet. Please try again.'}});
+ found=el('div','','');el('small','','Street search © OpenStreetMap contributors');
  if(trip.set)show();tabs('search')},
 trip(legs){head(nm(legs[0][1][0])+' to '+nm(legs[legs.length-1][1].slice(-1)[0]),'Sample routes and fares, please confirm');el('div','','').id='map';
  let n=0;legs.forEach(([ri,path])=>{const r=ROUTES[ri],v=cheap(r),end=nm(path[path.length-1]),mid=path.slice(1,-1).map(nm);
