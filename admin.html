@@ -5,8 +5,8 @@ main{max-width:600px;margin:auto;padding:16px}input,button,article,select{displa
 button{background:#2E2A6B;color:#fff;font-weight:700}small{color:#5B6472}</style></head><body><header>Admin</header><main>
 <div id="login"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button id="go">Log in</button></div>
 <p id="msg"></p>
-<div id="edit" hidden><h2>Add or move a stop</h2><input id="sn" placeholder="Stop name"><input id="sc" placeholder="Coordinates, e.g. 7.4340, 3.8390"><button id="as">Save stop</button>
-<h2>Add or update a route</h2><select id="pick"></select><input id="rn" placeholder="Route name"><input id="rs" placeholder="Stops in order, separated by commas"><input id="Bus" placeholder="Bus fare"><input id="Micra" placeholder="Micra fare"><input id="Keke" placeholder="Keke fare"><button id="ar">Save route</button><button id="del">Delete this route</button><small id="names"></small><h2>Reports</h2></div><div id="list"></div></main><script src="popup.js"></script><script src="data.js"></script><script>
+<div id="edit" hidden><h2>Add or move a stop</h2><input id="sn" placeholder="Stop name"><input id="sc" placeholder="Coordinates, e.g. 7.4340, 3.8390"><button id="as">Save stop</button><button id="ds">Delete this stop</button>
+<h2>Add or update a route</h2><select id="pick"></select><input id="rn" placeholder="Route name"><input id="rs" placeholder="Stops in order, separated by commas"><input id="Bus" placeholder="Bus fare"><input id="Micra" placeholder="Micra fare"><input id="Keke" placeholder="Keke fare"><button id="ar">Save route</button><button id="del">Delete this route</button><small id="names"></small><button id="more">Load extra routes</button><h2>Reports</h2></div><div id="list"></div></main><script src="popup.js"></script><script src="data.js"></script><script src="more.js"></script><script>
 const URL_='https://drrnldedjnslkohxnkso.supabase.co',KEY='sb_publishable_Fm-4VKpRB6OJm3YjZAMxwQ_jg5WJBg9',$=id=>document.getElementById(id);
 $('go').onclick=async()=>{pop.wait('Logging in…');try{
  const a=await fetch(URL_+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
@@ -37,4 +37,11 @@ $('ar').onclick=()=>{const name=$('rn').value.trim(),names=$('rs').value.split('
  const fares={};['Bus','Micra','Keke'].forEach(v=>{const f=Number($(v).value);if(f>0)fares[v]=f});if(!Object.keys(fares).length)return say('Enter at least one fare.');
  const i=$('pick').value,r={name,stops,fares,color:['#534AB7','#0F6E56','#C8501F','#185FA5'][(i===''?net.routes.length:+i)%4]};if(i==='')net.routes.push(r);else net.routes[i]=r;publish()};
 $('del').onclick=()=>{const i=$('pick').value;if(i!=='')pop.ask('Delete this route?',()=>{net.routes.splice(i,1);publish()})};
+$('ds').onclick=()=>{const n=$('sn').value.trim(),k=find(n);if(!k)return say('Type the exact name of a saved stop.');
+ const used=net.routes.filter(r=>r.stops.includes(k)).map(r=>r.name);if(used.length)return say('Remove it from these routes first: '+used.join(', '));
+ pop.ask('Delete the stop '+net.stops[k][0]+'?',()=>{delete net.stops[k];$('sn').value='';publish()})};
+// adds only what is missing, so your own edits stay
+$('more').onclick=()=>pop.ask('Add the extra draft routes?',()=>{MORE.stops.forEach(([n,a,b],i)=>{if(!find(n))net.stops['m'+i]=[n,a,b]});
+ MORE.routes.forEach(([names,f])=>{const stops=names.map(find);if(stops.includes(undefined))return;const name=names[0]+' to '+names[names.length-1];
+  if(net.routes.some(r=>r.name===name))return;net.routes.push({name,stops,fares:{Bus:f,Micra:Math.min(f+100,700)},color:['#534AB7','#0F6E56','#C8501F','#185FA5'][net.routes.length%4]})});publish()});
 </script></body></html>

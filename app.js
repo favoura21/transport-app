@@ -13,7 +13,7 @@ function tabs(on){[['nearby','Nearby'],['search','Search'],['routes','Routes']].
 function draw(ids,col){if(!window.L){$('map').textContent='Map needs internet.';return}map=L.map('map');
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
  const p=ids.map(pos);ids.forEach(i=>{const label=document.createElement('b');label.textContent=nm(i);
-  L.circleMarker(pos(i),{color:'#2E2A6B',weight:4,fillColor:'#fff',fillOpacity:1,radius:8}).bindTooltip(label,{permanent:true,direction:'top',offset:[0,-8]}).addTo(map)});
+  L.circleMarker(pos(i),{color:'#2E2A6B',weight:4,fillColor:'#fff',fillOpacity:1,radius:8}).bindTooltip(label,{permanent:ids.length<=8,direction:'top',offset:[0,-8]}).addTo(map)});
  if(col)L.polyline(p,{color:col,weight:6,className:'flow'}).addTo(map);
  if(me){L.circle(me,{radius:acc,color:'#185FA5',weight:1,fillOpacity:.08}).addTo(map);L.circleMarker(me,{color:'#185FA5',weight:4,fillColor:'#185FA5',fillOpacity:1,radius:8,className:'me'}).bindPopup('You are here').addTo(map)}
  map.fitBounds(me&&!col?p.concat([me]):p,{padding:[20,20],maxZoom:16})}
@@ -31,12 +31,18 @@ function locate(){const done=()=>go('nearby');if(!navigator.geolocation)return d
 const routeCard=(r,i,sub)=>card('R'+(i+1),r.color,r.name,sub||r.stops.length+' stops',()=>go('route',i),'from ₦'+Math.min(...Object.values(r.fares)));
 let trip={from:'ologuneru',to:'challenge'};
 const cheap=r=>Object.entries(r.fares).sort((a,b)=>a[1]-b[1])[0];
+// fewest vehicles, however many changes it takes
+function longTrip(from,to){const seen={[from]:[]},queue=[from];
+ while(queue.length){const at=queue.shift();for(const r of ROUTES){const i=r.stops.indexOf(at);if(i<0)continue;
+  r.stops.forEach((x,j)=>{if(seen[x])return;seen[x]=seen[at].concat({r,path:i<j?r.stops.slice(i,j+1):r.stops.slice(j,i+1).reverse()});queue.push(x)})}
+  if(seen[to]){const legs=seen[to];return{legs,fare:legs.reduce((t,l)=>t+cheap(l.r)[1],0),stops:legs.reduce((t,l)=>t+l.path.length,0)}}}}
 // every trip of up to 3 vehicles, using only the listed routes
 function plan(from,to){const found=[];(function walk(at,legs,seen){ROUTES.forEach(r=>{const i=r.stops.indexOf(at);if(i<0||legs.some(l=>l.r===r))return;
   r.stops.forEach((x,j)=>{if(seen.includes(x))return;const path=i<j?r.stops.slice(i,j+1):r.stops.slice(j,i+1).reverse();
    if(path.slice(1).some(y=>seen.includes(y)))return;const next=legs.concat({r,path});
    if(x===to)found.push({legs:next,fare:next.reduce((t,l)=>t+cheap(l.r)[1],0),stops:next.reduce((t,l)=>t+l.path.length,0)});
    else if(next.length<3)walk(x,next,seen.concat(path.slice(1)))})})})(from,[],[from]);
+ if(!found.length){const p=longTrip(from,to);if(p)found.push(p)}
  return found.sort((a,b)=>a.legs.length-b.legs.length||a.fare-b.fare||a.stops-b.stops).slice(0,3)}
 const DB_URL='https://drrnldedjnslkohxnkso.supabase.co',DB_KEY='sb_publishable_Fm-4VKpRB6OJm3YjZAMxwQ_jg5WJBg9';
 // reports that cannot be sent now are kept on the phone and sent later
@@ -71,7 +77,8 @@ search(){head('Where to?','Choose your start and destination');
  const f=pick('From',trip.from),t=pick('To',trip.to);let out;
  el('button','btn','Find my way',()=>{trip={from:f.value,to:t.value,set:true};show()});out=el('div','','');
  function show(){out.innerHTML='';if(trip.from===trip.to){out.textContent='Pick two different places.';return}
-  const list=plan(trip.from,trip.to);if(!list.length){out.textContent='No trip found in our routes yet.';return}
+  const list=plan(trip.from,trip.to);if(!list.length){const d=km(pos(trip.from),pos(trip.to));out.innerHTML='<div class="note">No listed vehicle reaches this place yet. It is about '+d.toFixed(1)+' km in a straight line. Ask at the nearest park, or report it so we can add it.</div>';
+   const b=document.createElement('button');b.className='btn alt';b.textContent='Report missing route';b.onclick=()=>go('report',nm(trip.from)+' to '+nm(trip.to));out.appendChild(b);return}
   list.forEach((p,n)=>{const c=card(n+1,'#534AB7',p.legs.length===1?'Direct':(p.legs.length-1)+' change'+(p.legs.length>2?'s':''),'via '+p.legs.map(l=>l.r.name).join(', then '),()=>go('trip',p.legs.map(l=>[ROUTES.indexOf(l.r),l.path])),'₦'+p.fare);out.appendChild(c)})}
  if(trip.set)show();tabs('search')},
 trip(legs){head(nm(legs[0][1][0])+' to '+nm(legs[legs.length-1][1].slice(-1)[0]),'Sample routes and fares, please confirm');el('div','','').id='map';
