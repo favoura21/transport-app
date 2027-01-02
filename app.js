@@ -5,14 +5,15 @@ function el(tag,cls,html,fn){const e=document.createElement(tag);e.className=cls
 const card=(tag,col,title,sub,fn,right='')=>el(fn?'button':'div','card',`<span class="tag" style="background:${col}">${tag}</span><span class="t"><b>${title}</b><small>${sub}</small></span><b>${right}</b>`,fn);
 // every screen change goes into history, so the arrows and the phone's back button work
 function go(s,a,replace){history[replace?'replaceState':'pushState']({s,a},'');render()}
-function render(){const {s,a}=history.state||{s:user?'nearby':'welcome'};if(map){map.remove();map=null}app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';screens[s](a);scrollTo(0,0)}
+function render(){const {s,a}=history.state||{s:user?'nearby':'welcome'};if(map){map.remove();map=null}app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';try{screens[s](a)}catch(e){history.replaceState({s:'routes'},'');app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';screens.routes()}scrollTo(0,0)}
 onpopstate=render;
 function head(title,sub){$('head').innerHTML='<header><button onclick="history.back()" aria-label="Back">‹</button><button onclick="history.forward()" aria-label="Forward">›</button><h1></h1><p></p></header>';
  $('head').querySelector('h1').textContent=title;$('head').querySelector('p').textContent=sub}
 function tabs(on){[['nearby','Nearby'],['search','Search'],['routes','Routes']].forEach(([s,l])=>{const b=document.createElement('button');b.textContent=l;if(s===on)b.className='on';b.onclick=()=>go(s);$('nav').appendChild(b)})}
 function draw(ids,col){if(!window.L){$('map').textContent='Map needs internet.';return}map=L.map('map');
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
- const p=ids.map(pos);ids.forEach(i=>L.circleMarker(pos(i),{color:'#2E2A6B',fillColor:'#fff',fillOpacity:1}).bindPopup(nm(i)).addTo(map));
+ const p=ids.map(pos);ids.forEach(i=>{const label=document.createElement('b');label.textContent=nm(i);
+  L.circleMarker(pos(i),{color:'#2E2A6B',weight:4,fillColor:'#fff',fillOpacity:1,radius:8}).bindTooltip(label,{permanent:true,direction:'top',offset:[0,-8]}).addTo(map)});
  if(col)L.polyline(p,{color:col,weight:6,className:'flow'}).addTo(map);
  if(me){L.circle(me,{radius:acc,color:'#185FA5',weight:1,fillOpacity:.08}).addTo(map);L.circleMarker(me,{color:'#185FA5',weight:4,fillColor:'#185FA5',fillOpacity:1,radius:8,className:'me'}).bindPopup('You are here').addTo(map)}
  map.fitBounds(me&&!col?p.concat([me]):p,{padding:[20,20],maxZoom:16})}
@@ -83,7 +84,6 @@ route(i){const r=ROUTES[i],s=r.stops,end=nm(s[s.length-1]);head(r.name,'Sample f
  Object.entries(r.fares).forEach(([v,f])=>card(v.slice(0,3).toUpperCase(),r.color,v,'Estimate',null,'₦'+f));el('h2','','Directions');
  [['Walk to '+nm(s[0])+' stop','Start here'],['Board toward '+end,Object.keys(r.fares).join(', ')],[s.length>2?'Ride past '+s.slice(1,-1).map(nm).join(', '):'Ride to the next stop',(s.length-2)+' on the way'],['Get off at '+end,'You have arrived']].forEach((d,n)=>card(n+1,'#2E2A6B',d[0],d[1]));reportBtn(r.name);draw(s,r.color)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-history.replaceState({s:'welcome'},'');
 // open the database first; if it cannot load, data.js is used directly
 // newest data published from the admin page, or the last copy saved on this phone
 async function sync(){let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
@@ -91,4 +91,11 @@ async function sync(){let d;const c=new AbortController(),t=setTimeout(()=>c.abo
  catch(e){try{d=JSON.parse(localStorage.getItem('network'))}catch(_){}}finally{clearTimeout(t)}
  if(d&&d.stops&&d.routes){for(const k in STOPS)delete STOPS[k];Object.assign(STOPS,d.stops);ROUTES.splice(0,ROUTES.length,...d.routes)}
  if(!STOPS[trip.from]||!STOPS[trip.to]){const k=Object.keys(STOPS);trip={from:k[0],to:k[k.length-1]}}}
-sync().then(loadDB).catch(e=>console.warn(e)).finally(render);
+const saveSession=()=>{try{sessionStorage.setItem('s',JSON.stringify({user,me,acc,trip}))}catch(e){}};
+try{const v=JSON.parse(sessionStorage.getItem('s'));if(v){user=v.user;me=v.me;acc=v.acc;trip=v.trip}}catch(e){}
+if(!user||!history.state)history.replaceState({s:'welcome'},'');
+addEventListener('pagehide',saveSession);
+const update=()=>sync().then(loadDB).catch(e=>console.warn(e)).finally(render);
+update();
+// coming back to the app fetches new prices without leaving the page (not while typing)
+document.addEventListener('visibilitychange',()=>{saveSession();if(!document.hidden&&!['welcome','report'].includes((history.state||{}).s))update()});
