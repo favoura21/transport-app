@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ibadan Transit Admin</title><style>
+body{font:16px system-ui;margin:0;background:#FBFBFF;color:#1F2937}header{background:#2E2A6B;color:#fff;padding:20px;font-size:22px;font-weight:700}
+main{max-width:600px;margin:auto;padding:16px}input,button,article{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:14px;border-radius:16px;border:1px solid #D9D7F0;background:#fff;font:inherit}
+button{background:#2E2A6B;color:#fff;font-weight:700}small{color:#5B6472}</style></head><body><header>Admin: reports</header><main>
+<div id="login"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button id="go">Log in</button></div>
+<p id="msg"></p><div id="list"></div></main><script>
+const URL_='https://drrnldedjnslkohxnkso.supabase.co',KEY='sb_publishable_Fm-4VKpRB6OJm3YjZAMxwQ_jg5WJBg9',$=id=>document.getElementById(id);
+$('go').onclick=async()=>{$('msg').textContent='Logging in…';try{
+ const a=await fetch(URL_+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
+ if(!a.ok)throw Error('Login failed. Check your email and password.');
+ const {access_token}=await a.json();
+ const r=await fetch(URL_+'/rest/v1/reports?select=*&order=created_at.desc',{headers:{apikey:KEY,Authorization:'Bearer '+access_token}});
+ if(!r.ok)throw Error('Could not load reports ('+r.status+').');
+ const rows=await r.json();$('login').hidden=true;$('msg').textContent=rows.length?rows.length+' report(s)':'No reports to show yet.';
+ rows.forEach(x=>{const c=document.createElement('article'),b=document.createElement('b'),p=document.createElement('p'),d=document.createElement('small');
+  b.textContent=x.place;p.textContent=x.message;d.textContent=new Date(x.created_at).toLocaleString();c.append(b,p,d);$('list').append(c)})
+}catch(e){$('msg').textContent=e.message}};
+</script></body></html>

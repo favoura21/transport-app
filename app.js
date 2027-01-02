@@ -37,7 +37,19 @@ function plan(from,to){const found=[];(function walk(at,legs,seen){ROUTES.forEac
    if(x===to)found.push({legs:next,fare:next.reduce((t,l)=>t+cheap(l.r)[1],0),stops:next.reduce((t,l)=>t+l.path.length,0)});
    else if(next.length<3)walk(x,next,seen.concat(path.slice(1)))})})})(from,[],[from]);
  return found.sort((a,b)=>a.legs.length-b.legs.length||a.fare-b.fare||a.stops-b.stops).slice(0,3)}
+const DB_URL='https://drrnldedjnslkohxnkso.supabase.co',DB_KEY='sb_publishable_Fm-4VKpRB6OJm3YjZAMxwQ_jg5WJBg9';
+// reports that cannot be sent now are kept on the phone and sent later
+const waiting=()=>{try{return JSON.parse(localStorage.getItem('pending'))||[]}catch(e){return[]}};
+const keep=l=>{try{localStorage.setItem('pending',JSON.stringify(l))}catch(e){}};
+const post=r=>fetch(DB_URL+'/rest/v1/reports',{method:'POST',headers:{apikey:DB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(r)}).then(x=>{if(!x.ok)throw Error('Error '+x.status)});
+async function flush(){const l=waiting();if(!l.length)return;keep([]);for(const r of l)try{await post(r)}catch(e){keep(waiting().concat(r))}}
+addEventListener('online',flush);flush();
+const reportBtn=place=>el('button','btn alt','Report wrong info',()=>go('report',place));
 const screens={
+report(place){head('Report wrong info',place);const t=el('input','','');t.placeholder='What is wrong?';t.maxLength=500;const msg=el('div','note','');msg.hidden=true;
+ const b=el('button','btn','Send report',async()=>{const message=t.value.trim();if(!message)return t.focus();b.disabled=true;const r={place,message};msg.hidden=false;
+  try{await post(r);msg.textContent='Thank you. Your report has been sent.'}
+  catch(e){if(navigator.onLine){msg.textContent='Could not send ('+e.message+'). Please try again.';b.disabled=false}else{keep(waiting().concat(r));msg.textContent='You are offline. It will be sent when you reconnect.'}}})},
 welcome(){el('div','center','<svg width="260" height="70" aria-hidden="true"><path class="flow" d="M15 55C80 55 70 15 130 15S190 55 245 25" fill="none" stroke="#534AB7" stroke-width="6"/></svg><h1>Find your way around Ibadan</h1><p>Routes, stops, fares and directions.</p>');
  const n=el('input','','');n.placeholder='What should we call you?';n.maxLength=30;n.value=user;
  el('button','btn','Continue',()=>{user=n.value.trim();if(!user)return n.focus();n.blur();me=null;why='';go('allow')})},
@@ -64,12 +76,12 @@ trip(legs){head(nm(legs[0][1][0])+' to '+nm(legs[legs.length-1][1].slice(-1)[0])
  let n=0;legs.forEach(([ri,path])=>{const r=ROUTES[ri],v=cheap(r),end=nm(path[path.length-1]),mid=path.slice(1,-1).map(nm);
   card(++n,r.color,'Board '+v[0]+' at '+nm(path[0]),r.name+' route',null,'₦'+v[1]);
   card(++n,r.color,'Get down at '+end,mid.length?'After passing '+mid.join(', '):'Next stop')});
- draw(legs.flatMap(([,p],i)=>i?p.slice(1):p),'#534AB7')},
+ reportBtn(nm(legs[0][1][0])+' to '+nm(legs[legs.length-1][1].slice(-1)[0]));draw(legs.flatMap(([,p],i)=>i?p.slice(1):p),'#534AB7')},
 routes(){head('All routes','Tap a route to see fares and directions');ROUTES.forEach((r,i)=>routeCard(r,i));tabs('routes')},
-stop(id){head(nm(id)+' stop','Routes that stop here');el('div','','').id='map';ROUTES.forEach((r,i)=>{if(r.stops.includes(id))routeCard(r,i)});draw([id])},
+stop(id){head(nm(id)+' stop','Routes that stop here');el('div','','').id='map';ROUTES.forEach((r,i)=>{if(r.stops.includes(id))routeCard(r,i)});reportBtn(nm(id)+' stop');draw([id])},
 route(i){const r=ROUTES[i],s=r.stops,end=nm(s[s.length-1]);head(r.name,'Sample fares, may change');el('div','','').id='map';
  Object.entries(r.fares).forEach(([v,f])=>card(v.slice(0,3).toUpperCase(),r.color,v,'Estimate',null,'₦'+f));el('h2','','Directions');
- [['Walk to '+nm(s[0])+' stop','Start here'],['Board toward '+end,Object.keys(r.fares).join(', ')],[s.length>2?'Ride past '+s.slice(1,-1).map(nm).join(', '):'Ride to the next stop',(s.length-2)+' on the way'],['Get off at '+end,'You have arrived']].forEach((d,n)=>card(n+1,'#2E2A6B',d[0],d[1]));draw(s,r.color)}};
+ [['Walk to '+nm(s[0])+' stop','Start here'],['Board toward '+end,Object.keys(r.fares).join(', ')],[s.length>2?'Ride past '+s.slice(1,-1).map(nm).join(', '):'Ride to the next stop',(s.length-2)+' on the way'],['Get off at '+end,'You have arrived']].forEach((d,n)=>card(n+1,'#2E2A6B',d[0],d[1]));reportBtn(r.name);draw(s,r.color)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 history.replaceState({s:'welcome'},'');
 // open the database first; if it cannot load, data.js is used directly
