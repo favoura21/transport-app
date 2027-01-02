@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.favoura21.twa",
-        "sha256_cert_fingerprints": ["78:19:05:CB:DF:3D:70:86:3C:61:5C:44:3F:CC:52:FF:A3:DE:1C:63:D2:38:A7:BC:81:E8:72:78:27:D6:E5:F6"]
-      }
-    }]
