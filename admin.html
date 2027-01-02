@@ -6,9 +6,9 @@ button{background:#2E2A6B;color:#fff;font-weight:700}small{color:#5B6472}</style
 <div id="login"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button id="go">Log in</button></div>
 <p id="msg"></p>
 <div id="edit" hidden><h2>Add or move a stop</h2><input id="sn" placeholder="Stop name"><input id="sc" placeholder="Coordinates, e.g. 7.4340, 3.8390"><button id="as">Save stop</button>
-<h2>Add or update a route</h2><select id="pick"></select><input id="rn" placeholder="Route name"><input id="rs" placeholder="Stops in order, separated by commas"><input id="Bus" placeholder="Bus fare"><input id="Micra" placeholder="Micra fare"><input id="Keke" placeholder="Keke fare"><button id="ar">Save route</button><button id="del">Delete this route</button><small id="names"></small><h2>Reports</h2></div><div id="list"></div></main><script src="data.js"></script><script>
+<h2>Add or update a route</h2><select id="pick"></select><input id="rn" placeholder="Route name"><input id="rs" placeholder="Stops in order, separated by commas"><input id="Bus" placeholder="Bus fare"><input id="Micra" placeholder="Micra fare"><input id="Keke" placeholder="Keke fare"><button id="ar">Save route</button><button id="del">Delete this route</button><small id="names"></small><h2>Reports</h2></div><div id="list"></div></main><script src="popup.js"></script><script src="data.js"></script><script>
 const URL_='https://drrnldedjnslkohxnkso.supabase.co',KEY='sb_publishable_Fm-4VKpRB6OJm3YjZAMxwQ_jg5WJBg9',$=id=>document.getElementById(id);
-$('go').onclick=async()=>{$('msg').textContent='Logging in…';try{
+$('go').onclick=async()=>{pop.wait('Logging in…');try{
  const a=await fetch(URL_+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
  if(!a.ok)throw Error('Login failed. Check your email and password.');
  const {access_token}=await a.json();token=access_token;await load();
@@ -17,17 +17,18 @@ $('go').onclick=async()=>{$('msg').textContent='Logging in…';try{
  const rows=await r.json();$('login').hidden=true;$('msg').textContent=rows.length?rows.length+' report(s)':'No reports to show yet.';
  rows.forEach(x=>{const c=document.createElement('article'),b=document.createElement('b'),p=document.createElement('p'),d=document.createElement('small');
   b.textContent=x.place;p.textContent=x.message;d.textContent=new Date(x.created_at).toLocaleString();c.append(b,p,d);$('list').append(c)})
-}catch(e){$('msg').textContent=e.message}};
+  await pop.done('You are logged in.')
+}catch(e){await pop.fail(e.message)}};
 
 let token,net={stops:STOPS,routes:ROUTES};
-const auth=()=>({apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}),say=t=>{$('msg').textContent=t;alert(t)};
+const auth=()=>({apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}),say=t=>pop.fail(t);
 async function load(){const r=await fetch(URL_+'/rest/v1/network?id=eq.1&select=data',{headers:auth(),cache:'no-store'});if(!r.ok)throw Error('Could not load routes ('+r.status+'). Run the new SQL first.');
  const rows=await r.json();if(rows[0])net=rows[0].data;$('edit').hidden=false;fill()}
 function fill(){$('pick').length=0;$('pick').add(new Option('New route',''));net.routes.forEach((r,i)=>$('pick').add(new Option(r.name,i)));
  ['rn','rs','Bus','Micra','Keke'].forEach(i=>$(i).value='');$('names').textContent='Stops saved: '+Object.values(net.stops).map(s=>s[0]).join(', ')}
 $('pick').onchange=()=>{const r=net.routes[$('pick').value];if(!r||$('pick').value==='')return fill();$('rn').value=r.name;$('rs').value=r.stops.map(k=>net.stops[k][0]).join(', ');['Bus','Micra','Keke'].forEach(v=>$(v).value=r.fares[v]||'')};
-async function publish(){const r=await fetch(URL_+'/rest/v1/network',{method:'POST',headers:{...auth(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,data:net})});
- if(!r.ok)return say('NOT saved (error '+r.status+'). Log in again and retry.');say('Saved.');fill()}
+async function publish(){pop.wait('Saving your changes…');let r;try{r=await fetch(URL_+'/rest/v1/network',{method:'POST',headers:{...auth(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,data:net})})}catch(e){return say('NOT saved. Check your internet and try again.')}
+ if(!r.ok)return say('NOT saved (error '+r.status+'). Log in again and retry.');fill();pop.done('Your changes have been saved.')}
 const find=n=>Object.keys(net.stops).find(k=>net.stops[k][0].toLowerCase()===n.toLowerCase());
 $('as').onclick=()=>{const n=$('sn').value.trim(),[a,b]=$('sc').value.split(',').map(Number);if(!n||!(a>6&&a<9&&b>2&&b<6))return say('Enter a name and coordinates like 7.4340, 3.8390');
  net.stops[find(n)||'s'+Date.now()]=[n,a,b];$('sn').value=$('sc').value='';publish()};
@@ -35,5 +36,5 @@ $('ar').onclick=()=>{const name=$('rn').value.trim(),names=$('rs').value.split('
  if(bad.length)return say('Add these stops first: '+bad.join(', '));if(!name||new Set(stops).size<2)return say('Enter a route name and at least two different stops.');
  const fares={};['Bus','Micra','Keke'].forEach(v=>{const f=Number($(v).value);if(f>0)fares[v]=f});if(!Object.keys(fares).length)return say('Enter at least one fare.');
  const i=$('pick').value,r={name,stops,fares,color:['#534AB7','#0F6E56','#C8501F','#185FA5'][(i===''?net.routes.length:+i)%4]};if(i==='')net.routes.push(r);else net.routes[i]=r;publish()};
-$('del').onclick=()=>{const i=$('pick').value;if(i!==''&&confirm('Delete this route?')){net.routes.splice(i,1);publish()}};
+$('del').onclick=()=>{const i=$('pick').value;if(i!=='')pop.ask('Delete this route?',()=>{net.routes.splice(i,1);publish()})};
 </script></body></html>

@@ -47,10 +47,11 @@ async function flush(){const l=waiting();if(!l.length)return;keep([]);for(const 
 addEventListener('online',flush);flush();
 const reportBtn=place=>el('button','btn alt','Report wrong info',()=>go('report',place));
 const screens={
-report(place){head('Report wrong info',place);const t=el('input','','');t.placeholder='What is wrong?';t.maxLength=500;const msg=el('div','note','');msg.hidden=true;
- const b=el('button','btn','Send report',async()=>{const message=t.value.trim();if(!message)return t.focus();b.disabled=true;const r={place,message};msg.hidden=false;
-  try{await post(r);msg.textContent='Thank you. Your report has been sent.'}
-  catch(e){if(navigator.onLine){msg.textContent='Could not send ('+e.message+'). Please try again.';b.disabled=false}else{keep(waiting().concat(r));msg.textContent='You are offline. It will be sent when you reconnect.'}}})},
+report(place){head('Report wrong info',place);const t=el('input','','');t.placeholder='What is wrong?';t.maxLength=500;
+ const b=el('button','btn','Send report',async()=>{const message=t.value.trim();if(!message)return t.focus();b.disabled=true;const r={place,message};pop.wait('Sending your report…');
+  try{await post(r);t.value='';await pop.done('Your report has been sent. Thank you!')}
+  catch(e){if(navigator.onLine)await pop.fail('Could not send ('+e.message+'). Please try again.');else{keep(waiting().concat(r));await pop.done('You are offline. It will be sent when you reconnect.')}}
+  b.disabled=false})},
 welcome(){el('div','center','<svg width="260" height="70" aria-hidden="true"><path class="flow" d="M15 55C80 55 70 15 130 15S190 55 245 25" fill="none" stroke="#534AB7" stroke-width="6"/></svg><h1>Find your way around Ibadan</h1><p>Routes, stops, fares and directions.</p>');
  const n=el('input','','');n.placeholder='What should we call you?';n.maxLength=30;n.value=user;
  el('button','btn','Continue',()=>{user=n.value.trim();if(!user)return n.focus();n.blur();me=null;why='';go('allow')})},
