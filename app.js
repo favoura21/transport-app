@@ -5,10 +5,12 @@ function el(tag,cls,html,fn){const e=document.createElement(tag);e.className=cls
 const card=(tag,col,title,sub,fn,right='')=>el(fn?'button':'div','card',`<span class="tag" style="background:${col}">${tag}</span><span class="t"><b>${title}</b><small>${sub}</small></span><b>${right}</b>`,fn);
 // every screen change goes into history, so the arrows and the phone's back button work
 function go(s,a,replace){history[replace?'replaceState':'pushState']({s,a},'');render()}
-function render(){const {s,a}=history.state||{s:user?'nearby':'welcome'};if(map){map.remove();map=null}app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';try{screens[s](a)}catch(e){history.replaceState({s:'routes'},'');app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';screens.routes()}scrollTo(0,0)}
+function render(){let {s,a}=history.state||{s:'welcome'};if(!user)s='welcome';if(map){map.remove();map=null}app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';try{screens[s](a)}catch(e){history.replaceState({s:'routes'},'');app.innerHTML='';$('head').innerHTML='';$('nav').innerHTML='';screens.routes()}scrollTo(0,0)}
 onpopstate=render;
 function head(title,sub){$('head').innerHTML='<header><button onclick="history.back()" aria-label="Back">‹</button><button onclick="history.forward()" aria-label="Forward">›</button><h1></h1><p></p></header>';
+ if(user){const b=document.createElement('button');b.textContent='Log out';b.style.cssText='float:right;width:auto;padding:0 16px;font:700 14px system-ui;margin:0';b.onclick=()=>pop.ask('Log out of Ibadan Transit?',logout);$('head').firstChild.prepend(b)}
  $('head').querySelector('h1').textContent=title;$('head').querySelector('p').textContent=sub}
+function logout(){user='';me=null;why='';trip={from:'',to:''};saveSession();go('welcome',null,true)}
 function tabs(on){[['nearby','Nearby'],['search','Search'],['routes','Routes']].forEach(([s,l])=>{const b=document.createElement('button');b.textContent=l;if(s===on)b.className='on';b.onclick=()=>go(s);$('nav').appendChild(b)})}
 function draw(ids,col){if(!window.L){$('map').textContent='Map needs internet.';return}map=L.map('map');
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
