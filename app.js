@@ -29,7 +29,8 @@ function locate(){const done=()=>go('nearby');if(!navigator.geolocation)return d
  const id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=30)finish()},e=>{err=e;if(e.code===1)finish()},{enableHighAccuracy:true,maximumAge:0});
  t=setTimeout(finish,20000)}
 const routeCard=(r,i,sub)=>card('R'+(i+1),r.color,r.name,sub||r.stops.length+' stops',()=>go('route',i),'from ₦'+Math.min(...Object.values(r.fares)));
-let trip={from:'ologuneru',to:'challenge'};
+let trip={from:'',to:''};
+document.head.insertAdjacentHTML('beforeend','<style>.dots{text-align:center;padding:24px}.dots i{display:inline-block;width:14px;height:14px;margin:0 5px;border-radius:50%;background:#2E2A6B;animation:hop .9s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes hop{30%{transform:translateY(-14px)}}</style>');
 const cheap=r=>Object.entries(r.fares).sort((a,b)=>a[1]-b[1])[0];
 // fewest vehicles, however many changes it takes
 function longTrip(from,to){const seen={[from]:[]},queue=[from];
@@ -60,7 +61,7 @@ report(place){head('Report wrong info',place);const t=el('input','','');t.placeh
   b.disabled=false})},
 welcome(){el('div','center','<svg width="260" height="70" aria-hidden="true"><path class="flow" d="M15 55C80 55 70 15 130 15S190 55 245 25" fill="none" stroke="#534AB7" stroke-width="6"/></svg><h1>Find your way around Ibadan</h1><p>Routes, stops, fares and directions.</p>');
  const n=el('input','','');n.placeholder='What should we call you?';n.maxLength=30;n.value=user;
- el('button','btn','Continue',()=>{user=n.value.trim();if(!user)return n.focus();n.blur();me=null;why='';go('allow')})},
+ el('button','btn','Continue',()=>{user=n.value.trim();if(!user)return n.focus();n.blur();me=null;why='';trip={from:'',to:''};go('allow')})},
 allow(){head('Hi '+user,'One quick step');
  const box=el('div','','<h2>Allow location?</h2><p>Ibadan Transit uses it to show where you are and the closest stops.</p>');
  box.style.cssText='margin-top:30px;padding:22px;background:#fff;border-radius:24px;border:2px solid #2E2A6B;box-shadow:0 12px 30px #2E2A6B33;text-align:center';
@@ -72,10 +73,10 @@ nearby(){head('Hi '+user,me?'Your location, within about '+acc+' m':'All stops')
  if(me)ids.sort((a,b)=>km(me,pos(a))-km(me,pos(b)));el('button','btn alt',me?'Update my location':'Use my location',locate);
  ids.forEach((i,n)=>card(n+1,'#185FA5',nm(i),me?away(i):'Tap to see routes',()=>go('stop',i)));tabs('nearby');draw(me?ids.slice(0,5):ids)},
 search(){head('Where to?','Choose your start and destination');
- const pick=(label,val)=>{el('b','',label);const x=el('select','','');Object.keys(STOPS).sort((p,q)=>nm(p).localeCompare(nm(q))).forEach(i=>x.add(new Option(nm(i),i)));x.value=val;return x};
- if(me&&!trip.set)trip.from=Object.keys(STOPS).sort((p,q)=>km(me,pos(p))-km(me,pos(q)))[0];
+ const pick=(label,val)=>{el('b','',label);const x=el('select','','');Object.keys(STOPS).sort((p,q)=>nm(p).localeCompare(nm(q))).forEach(i=>x.add(new Option(nm(i),i)));x.add(new Option('Choose a place',''),0);x.value=val;return x};
  const f=pick('From',trip.from),t1=pick('To',trip.to);let out;
- el('button','btn','Find my way',()=>{trip={from:f.value,to:t1.value,set:true};show()});out=el('div','','');
+ el('button','btn','Find my way',()=>{if(!f.value||!t1.value){out.textContent='Choose where you are and where you are going.';return}
+  trip={from:f.value,to:t1.value,set:true};out.innerHTML='<div class="dots" role="status" aria-label="Finding your way"><i></i><i></i><i></i></div>';const box=out;setTimeout(()=>{if(box.isConnected)show()},1200)});out=el('div','','');
  function show(){out.innerHTML='';if(trip.from===trip.to){out.textContent='Pick two different places.';return}
   const list=plan(trip.from,trip.to);if(!list.length){const d=km(pos(trip.from),pos(trip.to));out.innerHTML='<div class="note">No listed vehicle reaches this place yet. It is about '+d.toFixed(1)+' km in a straight line. Ask at the nearest park, or report it so we can add it.</div>';
    const b=document.createElement('button');b.className='btn alt';b.textContent='Report missing route';b.onclick=()=>go('report',nm(trip.from)+' to '+nm(trip.to));out.appendChild(b);return}
@@ -88,7 +89,7 @@ search(){head('Where to?','Choose your start and destination');
    list.forEach(p=>{const at=[+p.lat,+p.lon],near=Object.keys(STOPS).filter(k=>ROUTES.some(r=>r.stops.includes(k))).sort((i,j)=>km(at,pos(i))-km(at,pos(j)))[0],d=km(at,pos(near));
     const b=document.createElement('button');b.className='card';const t=document.createElement('span'),n=document.createElement('b'),m=document.createElement('small');
     n.textContent=p.display_name.split(',').slice(0,2).join(',');m.textContent='Nearest stop: '+nm(near)+', '+d.toFixed(1)+' km away. '+(d<=1.5?'Walk from there.':'Take a keke or drop from there.');
-    t.append(n,m);b.appendChild(t);b.onclick=()=>{t1.value=near;trip={from:f.value,to:near,set:true};show();out.scrollIntoView()};found.appendChild(b)})}
+    t.append(n,m);b.appendChild(t);b.onclick=()=>{if(!f.value){out.textContent='Choose where you are starting from first.';out.scrollIntoView();return}t1.value=near;trip={from:f.value,to:near,set:true};show();out.scrollIntoView()};found.appendChild(b)})}
   catch(e){found.textContent='Street search needs internet. Please try again.'}});
  found=el('div','','');el('small','','Street search © OpenStreetMap contributors');
  if(trip.set)show();tabs('search')},
@@ -109,9 +110,9 @@ async function sync(){let d;const c=new AbortController(),t=setTimeout(()=>c.abo
  try{const x=await fetch(DB_URL+'/rest/v1/network?id=eq.1&select=data',{headers:{apikey:DB_KEY},signal:c.signal,cache:'no-store'});d=(await x.json())[0].data;localStorage.setItem('network',JSON.stringify(d))}
  catch(e){try{d=JSON.parse(localStorage.getItem('network'))}catch(_){}}finally{clearTimeout(t)}
  if(d&&d.stops&&d.routes){for(const k in STOPS)delete STOPS[k];Object.assign(STOPS,d.stops);ROUTES.splice(0,ROUTES.length,...d.routes)}
- if(!STOPS[trip.from]||!STOPS[trip.to]){const k=Object.keys(STOPS);trip={from:k[0],to:k[k.length-1]}}}
-const saveSession=()=>{try{sessionStorage.setItem('s',JSON.stringify({user,me,acc,trip}))}catch(e){}};
-try{const v=JSON.parse(sessionStorage.getItem('s'));if(v){user=v.user;me=v.me;acc=v.acc;trip=v.trip}}catch(e){}
+ if(!STOPS[trip.from]||!STOPS[trip.to])trip={from:'',to:''}}
+const saveSession=()=>{try{sessionStorage.setItem('s',JSON.stringify({user,me,acc}))}catch(e){}};
+try{const v=JSON.parse(sessionStorage.getItem('s'));if(v){user=v.user;me=v.me;acc=v.acc}}catch(e){}
 if(!user||!history.state)history.replaceState({s:'welcome'},'');
 addEventListener('pagehide',saveSession);
 const update=()=>sync().then(loadDB).catch(e=>console.warn(e)).finally(render);
