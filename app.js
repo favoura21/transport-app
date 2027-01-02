@@ -23,13 +23,15 @@ const away=i=>{const d=km(me,pos(i));return (d<1?Math.round(d*1000)+' m':d.toFix
 function km(a,b){const r=x=>x*Math.PI/180,h=Math.sin(r(b[0]-a[0])/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(r(b[1]-a[1])/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 document.head.insertAdjacentHTML('beforeend','<style>.me{animation:pulse 1.6s infinite}@keyframes pulse{50%{stroke-width:18;stroke-opacity:.2}}.note{padding:14px;border-radius:16px;background:#FBEBE4;color:#8A3410;margin:8px 0}</style>');
 let acc=0,why='';
-// keep listening for up to 20 seconds and use the most accurate reading
+// keep listening for up to 8 seconds and use the most accurate reading
 function locate(){const done=()=>go('nearby');if(!navigator.geolocation)return done();
- app.innerHTML='<p>Finding your exact position…</p>';let best=null,err=null,over=false,t;
+ app.innerHTML='<div class="dots"><i></i><i></i><i></i><p>Finding your position…</p></div>';let best=null,err=null,over=false,t;
  const finish=()=>{if(over)return;over=true;clearTimeout(t);navigator.geolocation.clearWatch(id);
   if(best){me=[best.latitude,best.longitude];acc=Math.round(best.accuracy)}why=best?'':err&&err.code===1?'Location is blocked. Allow it in your phone and Chrome settings, then try again.':'We could not find you. Turn location on, go near a window and try again.';done()};
- const id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=30)finish()},e=>{err=e;if(e.code===1)finish()},{enableHighAccuracy:true,maximumAge:0});
- t=setTimeout(finish,20000)}
+ const id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=150)finish()},e=>{err=e;if(e.code===1)finish()},{enableHighAccuracy:true,maximumAge:0});
+ t=setTimeout(finish,8000);
+ // Skip stops the search and shows the stops straight away
+ el('button','btn alt','Skip',()=>{err={code:3,message:'Skipped'};finish()})}
 const routeCard=(r,i,sub)=>card('R'+(i+1),r.color,r.name,sub||r.stops.length+' stops',()=>go('route',i),'from ₦'+Math.min(...Object.values(r.fares)));
 let trip={from:'',to:''};
 document.head.insertAdjacentHTML('beforeend','<style>.dots{text-align:center;padding:24px}.dots i{display:inline-block;width:14px;height:14px;margin:0 5px;border-radius:50%;background:#2E2A6B;animation:hop .9s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes hop{30%{transform:translateY(-14px)}}</style>');
